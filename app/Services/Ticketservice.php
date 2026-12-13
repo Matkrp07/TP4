@@ -3,51 +3,50 @@
 namespace App\Services;
 
 use App\Entities\Ticket;
-use App\Entities\User;
-use App\Repositories\TicketRepositoryInterface;
+use App\Repositories\TicketRepository;
 use InvalidArgumentException;
 use RuntimeException;
 
 class TicketService
 {
     public function __construct(
-        private TicketRepositoryInterface $repository
+        private TicketRepository $repository
     ) {
     }
 
     // 1. Créer un ticket
-    public function createTicket(
-        string $title,
-        string $description,
-        User $user
-    ): Ticket {
-
-        if (trim($title) === '') {
-            throw new InvalidArgumentException('Le titre est obligatoire.');
+    public function createTicket(Ticket $ticket): int
+    {
+        if (trim($ticket->getTitle()) === '') {
+            throw new InvalidArgumentException(
+                'Le titre est obligatoire.'
+            );
         }
 
-        if (trim($description) === '') {
-            throw new InvalidArgumentException('La description est obligatoire.');
+        if (strlen(trim($ticket->getDescription())) < 10) {
+            throw new InvalidArgumentException(
+                'La description est trop courte.'
+            );
         }
 
-        // Générer un nouvel identifiant
-        $tickets = $this->repository->findAll();
+        $priorities = [
+            'low',
+            'normal',
+            'high',
+            'urgent'
+        ];
 
-        $id = 1;
-
-        foreach ($tickets as $ticket) {
-            if ($ticket->getId() >= $id) {
-                $id = $ticket->getId() + 1;
-            }
+        if (!in_array($ticket->getPriority(), $priorities, true)) {
+            throw new InvalidArgumentException(
+                'Priorité invalide.'
+            );
         }
 
-        $ticket = new Ticket($id, $title, $description, $user);
-
-        return $this->repository->save($ticket);
+        return $this->repository->create($ticket);
     }
 
     // 2. Consulter un ticket
-    public function getTicket(int $id): Ticket
+    public function getTicket(int $id): array
     {
         $ticket = $this->repository->findById($id);
 
@@ -64,21 +63,46 @@ class TicketService
         return $this->repository->findAll();
     }
 
-    // 4. Fermer un ticket
-    public function closeTicket(int $id): Ticket
+    // 4. Consulter les tickets d'un utilisateur
+    public function getTicketsByUser(int $userId): array
+    {
+        return $this->repository->findByUserId($userId);
+    }
+
+    // 5. Modifier le statut d'un ticket
+    public function changeTicketStatus(int $id, string $status): bool
+    {
+        $this->getTicket($id);
+
+        $statuses = [
+            'open',
+            'in_progress',
+            'waiting',
+            'closed'
+        ];
+
+        if (!in_array($status, $statuses, true)) {
+            throw new InvalidArgumentException('Statut invalide.');
+        }
+
+        return $this->repository->updateStatus($id, $status);
+    }
+
+    // 6. Fermer un ticket
+    public function closeTicket(int $id): bool
     {
         $ticket = $this->getTicket($id);
 
-        if ($ticket->getStatus() === 'ferme') {
-            throw new RuntimeException('Ce ticket est déjà fermé.');
+        if ($ticket['status'] === 'closed') {
+            throw new RuntimeException(
+                'Ce ticket est déjà fermé.'
+            );
         }
 
-        $ticket->close();
-
-        return $ticket;
+        return $this->changeTicketStatus($id, 'closed');
     }
 
-    // 5. Supprimer un ticket
+    // 7. Supprimer un ticket
     public function deleteTicket(int $id): bool
     {
         $this->getTicket($id);

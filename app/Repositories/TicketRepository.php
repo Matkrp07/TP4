@@ -133,4 +133,25 @@ class TicketRepository
 
         return $statement->rowCount() > 0;
     }
+
+
+    // 7. Modifier le statut d'un ticket
+    public function updateStatus(int $id, string $status): bool
+    {
+        $sql = "
+            UPDATE tickets
+            SET status = :status
+            WHERE id = :id
+        ";
+
+        $statement = $this->pdo->prepare($sql);
+
+        $statement->execute([
+            'status' => $status,
+            'id' => $id
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
 }
