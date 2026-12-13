@@ -9,28 +9,38 @@ class Ticket
     private int $id;
     private string $title;
     private string $description;
+    private string $priority;
     private string $status;
     private User $creator;
+
+    private const PRIORITIES = [
+        'low',
+        'normal',
+        'high',
+        'urgent'
+    ];
+
+    private const STATUSES = [
+        'open',
+        'in_progress',
+        'waiting',
+        'closed'
+    ];
 
     public function __construct(
         int $id,
         string $title,
         string $description,
-        User $creator
+        User $creator,
+        string $priority = 'normal'
     ) {
-        if (trim($title) === '') {
-            throw new InvalidArgumentException('Le titre ne peut pas être vide.');
-        }
-
-        if (trim($description) === '') {
-            throw new InvalidArgumentException('La description ne peut pas être vide.');
-        }
-
         $this->id = $id;
-        $this->title = $title;
-        $this->description = $description;
+        $this->changeTitle($title);
+        $this->changeDescription($description);
+        $this->changePriority($priority);
+
         $this->creator = $creator;
-        $this->status = 'ouvert';
+        $this->status = 'open';
     }
 
     public function getId(): int
@@ -48,6 +58,11 @@ class Ticket
         return $this->description;
     }
 
+    public function getPriority(): string
+    {
+        return $this->priority;
+    }
+
     public function getStatus(): string
     {
         return $this->status;
@@ -58,8 +73,57 @@ class Ticket
         return $this->creator;
     }
 
+    public function getUserId(): int
+    {
+        return $this->creator->getId();
+    }
+
+    public function changeTitle(string $title): void
+    {
+        if (trim($title) === '') {
+            throw new InvalidArgumentException(
+                'Le titre ne peut pas être vide.'
+            );
+        }
+
+        $this->title = $title;
+    }
+
+    public function changeDescription(string $description): void
+    {
+        if (trim($description) === '') {
+            throw new InvalidArgumentException(
+                'La description ne peut pas être vide.'
+            );
+        }
+
+        $this->description = $description;
+    }
+
+    public function changePriority(string $priority): void
+    {
+        if (!in_array($priority, self::PRIORITIES, true)) {
+            throw new InvalidArgumentException(
+                'Priorité invalide.'
+            );
+        }
+
+        $this->priority = $priority;
+    }
+
+    public function changeStatus(string $status): void
+    {
+        if (!in_array($status, self::STATUSES, true)) {
+            throw new InvalidArgumentException(
+                'Statut invalide.'
+            );
+        }
+
+        $this->status = $status;
+    }
+
     public function close(): void
     {
-        $this->status = 'ferme';
+        $this->changeStatus('closed');
     }
 }
