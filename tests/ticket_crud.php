@@ -43,10 +43,9 @@ $user = new Client(
 
 echo "1. Utilisateur créé : OK" . PHP_EOL;
 
-// 2. Créer un ticket
 $ticket = new Ticket(
     0,
-    'Ordinateur en panne',
+    "Impossible d'accéder à l'espace utilisateur",
     'Mon ordinateur ne démarre plus.',
     $user,
     'normal'
@@ -63,6 +62,10 @@ $result = $repository->findById($ticketId);
 echo "3. Vérification en base : "
     . ($result !== null ? "OK" : "ÉCHEC") . PHP_EOL;
 
+$apostropheTest = $result['title'] === "Impossible d'accéder à l'espace utilisateur";
+
+echo "Test apostrophe dans le titre : "
+    . ($apostropheTest ? "OK" : "ÉCHEC") . PHP_EOL;
 // 4. Récupérer le ticket par son identifiant
 $result = $repository->findById($ticketId);
 

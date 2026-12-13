@@ -1,9 +1,5 @@
 <?php
 
-// ========================================
-// 1. DÉMARRAGE DE LA SESSION
-// ========================================
-
 session_start();
 
 // Vérifier que l'utilisateur est connecté
@@ -12,51 +8,26 @@ if (!isset($_SESSION['user'])) {
     exit;
 }
 
-// ========================================
-// 2. CHARGEMENT AUTOMATIQUE DES CLASSES
-// ========================================
+$user = $_SESSION['user'];
 
-spl_autoload_register(function (string $class): void {
 
-    $prefix = 'App\\';
-
-    if (strpos($class, $prefix) !== 0) {
-        return;
-    }
-
-    $relativeClass = substr($class, strlen($prefix));
-
-    $file = __DIR__ . '/../app/'
-        . str_replace('\\', '/', $relativeClass)
-        . '.php';
-
-    if (file_exists($file)) {
-        require_once $file;
-    }
-});
-
-// ========================================
-// 3. IMPORTATION DES CLASSES
-// ========================================
+// Charger les classes nécessaires
+require_once __DIR__ . '/../app/Database/Database.php';
+require_once __DIR__ . '/../app/Repositories/TicketRepository.php';
+require_once __DIR__ . '/../app/Services/TicketService.php';
 
 use App\Repositories\TicketRepository;
 use App\Services\TicketService;
 
-// ========================================
-// 4. INITIALISATION DES COUCHES
-// ========================================
-
+// Récupérer les tickets
 $repository = new TicketRepository();
-
 $service = new TicketService($repository);
 
-// ========================================
-// 5. RÉCUPÉRATION DES TICKETS
-// ========================================
-
-$tickets = $service->getAllTickets();
-
-$user = $_SESSION['user'];
+if ($user['role'] === 'user') {
+    $tickets = $service->getTicketsByUser((int) $user['id']);
+} else {
+    $tickets = $service->getAllTickets();
+}
 
 ?>
 
@@ -66,24 +37,18 @@ $user = $_SESSION['user'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Helpdesk - Accueil</title>
+    <title>Accueil Helpdesk</title>
 </head>
 
 <body>
 
-    <h1>HELPDESK - IPSSI</h1>
+    <h1>Bienvenue sur le Helpdesk</h1>
 
-    <hr>
-
-    <h2>
-        Bienvenue
-        <?= htmlspecialchars(
-            $user['firstname'] . ' ' . $user['lastname'],
-            ENT_QUOTES,
-            'UTF-8'
-        ) ?>
-    </h2>
+    <p>
+        Bonjour
+        <?= htmlspecialchars($user['firstname'], ENT_QUOTES, 'UTF-8') ?>
+        <?= htmlspecialchars($user['lastname'], ENT_QUOTES, 'UTF-8') ?>
+    </p>
 
     <p>
         Email :
@@ -103,20 +68,17 @@ $user = $_SESSION['user'];
 
     <?php if (empty($tickets)): ?>
 
-        <p>Aucun ticket enregistré.</p>
+        <p>Aucun ticket disponible.</p>
 
     <?php else: ?>
 
-        <table border="1" cellpadding="10">
-
+        <table border="1" cellpadding="8">
             <thead>
                 <tr>
                     <th>ID</th>
                     <th>Titre</th>
-                    <th>Description</th>
                     <th>Priorité</th>
                     <th>Statut</th>
-                    <th>Utilisateur</th>
                 </tr>
             </thead>
 
@@ -125,47 +87,15 @@ $user = $_SESSION['user'];
                 <?php foreach ($tickets as $ticket): ?>
 
                     <tr>
-                        <td><?= (int) $ticket['id'] ?></td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $ticket['title'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $ticket['description'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $ticket['priority'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $ticket['status'],
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>
-                        </td>
-
-                        <td><?= (int) $ticket['user_id'] ?></td>
+                        <td><?= htmlspecialchars((string) $ticket['id'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($ticket['title'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($ticket['priority'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($ticket['status'], ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
 
                 <?php endforeach; ?>
 
             </tbody>
-
         </table>
 
     <?php endif; ?>
