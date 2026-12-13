@@ -1,22 +1,32 @@
 <?php
 
 // ========================================
-// 1. CHARGEMENT AUTOMATIQUE DES CLASSES
+// 1. DÉMARRAGE DE LA SESSION
+// ========================================
+
+session_start();
+
+// Vérifier que l'utilisateur est connecté
+if (!isset($_SESSION['user'])) {
+    header('Location: login.php');
+    exit;
+}
+
+// ========================================
+// 2. CHARGEMENT AUTOMATIQUE DES CLASSES
 // ========================================
 
 spl_autoload_register(function (string $class): void {
 
     $prefix = 'App\\';
 
-    // Vérifier que la classe appartient à App
     if (strpos($class, $prefix) !== 0) {
         return;
     }
 
-    // Transformer le namespace en chemin de fichier
     $relativeClass = substr($class, strlen($prefix));
 
-    $file = __DIR__ . '/../src/'
+    $file = __DIR__ . '/../app/'
         . str_replace('\\', '/', $relativeClass)
         . '.php';
 
@@ -25,162 +35,140 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
-// Importation des classes
-use App\Entities\Client;
-use App\Repositories\InMemoryTicketRepository;
+// ========================================
+// 3. IMPORTATION DES CLASSES
+// ========================================
+
+use App\Repositories\TicketRepository;
 use App\Services\TicketService;
-use App\Controllers\TicketController;
-
 
 // ========================================
-// 2. INITIALISATION DES COUCHES
+// 4. INITIALISATION DES COUCHES
 // ========================================
 
-$repository = new InMemoryTicketRepository();
+$repository = new TicketRepository();
 
 $service = new TicketService($repository);
 
-$controller = new TicketController($service);
-
-
 // ========================================
-// 3. CRÉATION DE L'UTILISATEUR
+// 5. RÉCUPÉRATION DES TICKETS
 // ========================================
 
-$user = new Client(
-    1,
-    'Martin',
-    'Sophie',
-    'sophie@example.fr'
-);
+$tickets = $service->getAllTickets();
 
-echo "==================================" . PHP_EOL;
-echo "       HELP DESK - IPSSI" . PHP_EOL;
-echo "==================================" . PHP_EOL;
+$user = $_SESSION['user'];
 
+?>
 
-// ========================================
-// 4. CRÉATION DU PREMIER TICKET
-// ========================================
+<!DOCTYPE html>
+<html lang="fr">
 
-echo PHP_EOL . "1. CREATION DU PREMIER TICKET" . PHP_EOL;
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-$ticket1 = $controller->store(
-    'Écran noir au démarrage',
-    "L'ordinateur affiche un écran noir au démarrage.",
-    $user
-);
+    <title>Helpdesk - Accueil</title>
+</head>
 
-echo "Ticket #{$ticket1->getId()} créé." . PHP_EOL;
+<body>
 
+    <h1>HELPDESK - IPSSI</h1>
 
-// ========================================
-// 5. CRÉATION DU DEUXIÈME TICKET
-// ========================================
+    <hr>
 
-echo PHP_EOL . "2. CREATION DU DEUXIEME TICKET" . PHP_EOL;
+    <h2>
+        Bienvenue
+        <?= htmlspecialchars(
+            $user['firstname'] . ' ' . $user['lastname'],
+            ENT_QUOTES,
+            'UTF-8'
+        ) ?>
+    </h2>
 
-$ticket2 = $controller->store(
-    'Problème de messagerie',
-    'Impossible de recevoir les emails.',
-    $user
-);
+    <p>
+        Email :
+        <?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?>
+    </p>
 
-echo "Ticket #{$ticket2->getId()} créé." . PHP_EOL;
+    <p>
+        Rôle :
+        <?= htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8') ?>
+    </p>
 
+    <a href="logout.php">Se déconnecter</a>
 
-// ========================================
-// 6. AFFICHAGE DE LA LISTE DES TICKETS
-// ========================================
+    <hr>
 
-echo PHP_EOL . "3. LISTE DES TICKETS" . PHP_EOL;
+    <h2>Liste des tickets</h2>
 
-$tickets = $controller->index();
+    <?php if (empty($tickets)): ?>
 
-foreach ($tickets as $ticket) {
-    echo "#{$ticket->getId()} - "
-        . $ticket->getTitle()
-        . " - "
-        . $ticket->getStatus()
-        . PHP_EOL;
-}
+        <p>Aucun ticket enregistré.</p>
 
+    <?php else: ?>
 
-// ========================================
-// 7. CONSULTER LE PREMIER TICKET
-// ========================================
+        <table border="1" cellpadding="10">
 
-echo PHP_EOL . "4. DETAIL DU PREMIER TICKET" . PHP_EOL;
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>Description</th>
+                    <th>Priorité</th>
+                    <th>Statut</th>
+                    <th>Utilisateur</th>
+                </tr>
+            </thead>
 
-$detail = $controller->show($ticket1->getId());
+            <tbody>
 
-echo "Titre : " . $detail->getTitle() . PHP_EOL;
-echo "Description : " . $detail->getDescription() . PHP_EOL;
-echo "Statut : " . $detail->getStatus() . PHP_EOL;
+                <?php foreach ($tickets as $ticket): ?>
 
+                    <tr>
+                        <td><?= (int) $ticket['id'] ?></td>
 
-// ========================================
-// 8. FERMER LE PREMIER TICKET
-// ========================================
+                        <td>
+                            <?= htmlspecialchars(
+                                $ticket['title'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </td>
 
-echo PHP_EOL . "5. FERMETURE DU PREMIER TICKET" . PHP_EOL;
+                        <td>
+                            <?= htmlspecialchars(
+                                $ticket['description'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </td>
 
-$controller->close($ticket1->getId());
+                        <td>
+                            <?= htmlspecialchars(
+                                $ticket['priority'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </td>
 
-echo "Ticket #{$ticket1->getId()} fermé." . PHP_EOL;
+                        <td>
+                            <?= htmlspecialchars(
+                                $ticket['status'],
+                                ENT_QUOTES,
+                                'UTF-8'
+                            ) ?>
+                        </td>
 
+                        <td><?= (int) $ticket['user_id'] ?></td>
+                    </tr>
 
-// ========================================
-// 9. AFFICHER A NOUVEAU LA LISTE
-// ========================================
+                <?php endforeach; ?>
 
-echo PHP_EOL . "6. NOUVELLE LISTE DES TICKETS" . PHP_EOL;
+            </tbody>
 
-$tickets = $controller->index();
+        </table>
 
-foreach ($tickets as $ticket) {
-    echo "#{$ticket->getId()} - "
-        . $ticket->getTitle()
-        . " - "
-        . $ticket->getStatus()
-        . PHP_EOL;
-}
+    <?php endif; ?>
 
-
-// ========================================
-// 10. VERIFIER LE STATUT DU PREMIER TICKET
-// ========================================
-
-echo PHP_EOL . "7. VERIFICATION DU STATUT" . PHP_EOL;
-
-$detail = $controller->show($ticket1->getId());
-
-if ($detail->getStatus() === 'ferme') {
-    echo "Le premier ticket est bien fermé." . PHP_EOL;
-} else {
-    echo "Erreur : le ticket n'est pas fermé." . PHP_EOL;
-}
-
-
-// ========================================
-// 11. TENTER UNE DEUXIEME FERMETURE
-// ========================================
-
-echo PHP_EOL . "8. TEST DE SECONDE FERMETURE" . PHP_EOL;
-
-try {
-
-    $controller->close($ticket1->getId());
-
-    echo "Erreur : la seconde fermeture aurait dû être refusée." . PHP_EOL;
-
-} catch (RuntimeException $e) {
-
-    echo "Fermeture refusée : " . $e->getMessage() . PHP_EOL;
-
-}
-
-
-echo PHP_EOL . "==================================" . PHP_EOL;
-echo "       FIN DE LA DEMONSTRATION" . PHP_EOL;
-echo "==================================" . PHP_EOL;
+</body>
+</html>
