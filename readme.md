@@ -1,15 +1,48 @@
-# Helpdesk –TP4
+# Helpdesk – TP Jour 4
 
-3.1.4 
-- users : la clé primaire est id.
-- tickets : la clé primaire est id.
-----------------------------
-FOREIGN KEY (user_id)
-REFERENCES users(id)
-Cela signifie qu'un ticket est associé à un utilisateur existant.
-----------------------------
-email VARCHAR(190) NOT NULL UNIQUE
-La contrainte UNIQUE empêche deux utilisateurs d'avoir la même adresse e-mail.
-----------------------------
-La colonne user_id est NOT NULL et possède une clé étrangère vers users(id).
-----------------------------
+## 1. Prérequis
+- PHP 8.4
+- MySQL 8.0
+- WAMP et Apache
+
+## 2. Extensions PHP
+- PDO
+- pdo_mysql
+
+## 3. Base de données
+Créer la base `helpdesk` dans phpMyAdmin et importer `schema.sql`.
+
+## 4. Variables d'environnement
+- `DB_HOST=localhost`
+- `DB_NAME=helpdesk`
+- `DB_USER=root`
+- `DB_PASS=`
+
+## 5. Lancement
+Démarrer WAMP puis ouvrir :
+`http://localhost/helpdesktp4/TP4/public/login.php`
+
+## 6. Utilisateur de test
+- Email : `jean.test@helpdesk.local`
+- Mot de passe : `MotDePasseTest123!`
+
+## 7. Fonctionnalités
+- Authentification et déconnexion.
+- Gestion des tickets (CRUD).
+- Gestion des sessions.
+- Protection CSRF.
+- Requêtes préparées et validation des données.
+- Contrôle des accès.
+
+## 8. Tests réalisés
+- Connexion à MySQL.
+- CRUD des tickets.
+- Authentification.
+- Protection des pages privées.
+- Déconnexion.
+- Test d'apostrophe dans un titre.
+
+## 9. Fonctionnalités non terminées
+- Affectation des tickets aux techniciens.
+- Gestion avancée des permissions.
+- Automatisation des tests de sécurité.
